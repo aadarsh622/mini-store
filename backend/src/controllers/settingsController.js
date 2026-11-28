@@ -1,35 +1,15 @@
-const UserSettings = require('../models/UserSettings');
+const settingsService = require('../services/settingsService');
 const response = require('../utils/response');
+const { wrapHandlers } = require('../utils/asyncHandler');
 
-const get = async (req, res, next) => {
-  try {
-    let settings = await UserSettings.findOne({ user: req.user.id });
-    if (!settings) {
-      settings = await UserSettings.create({ user: req.user.id });
-    }
-    return response.success(res, { data: settings });
-  } catch (error) {
-    next(error);
-  }
+const get = async (req, res) => {
+  const settings = await settingsService.getForUser(req.user.id);
+  return response.success(res, { data: settings });
 };
 
-const update = async (req, res, next) => {
-  try {
-    const allowed = {
-      notifications: req.body.notifications,
-      preferences: req.body.preferences,
-    };
-
-    const settings = await UserSettings.findOneAndUpdate(
-      { user: req.user.id },
-      { $set: allowed },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
-    );
-
-    return response.success(res, { message: 'Settings updated', data: settings });
-  } catch (error) {
-    next(error);
-  }
+const update = async (req, res) => {
+  const settings = await settingsService.updateForUser(req.user.id, req.body);
+  return response.success(res, { message: 'Settings updated', data: settings });
 };
 
-module.exports = { get, update };
+module.exports = wrapHandlers({ get, update });

@@ -59,7 +59,7 @@ function Categories() {
       .getCategories()
       .then((response) => {
         const data = response.data;
-        setCategories(Array.isArray(data) && data.length >= 0 ? data : fallbackCategories);
+        setCategories(Array.isArray(data) && data.length > 0 ? data : fallbackCategories);
       })
       .catch(() => setCategories(fallbackCategories))
       .finally(() => setLoading(false));

@@ -3,6 +3,7 @@
 const orderService = require('../services/orderService');
 const paymentService = require('../services/paymentService');
 const response = require('../utils/response');
+const { wrapHandlers } = require('../utils/asyncHandler');
 
 /**
  * POST /api/payments/initiate
@@ -82,4 +83,4 @@ const refund = async (req, res, next) => {
   }
 };
 
-module.exports = { initiate, verify, callback, refund };
+module.exports = wrapHandlers({ initiate, verify, callback, refund });

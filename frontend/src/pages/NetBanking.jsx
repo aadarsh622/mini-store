@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useCart } from '../hooks/useCart.js';
-import { useAuth } from '../hooks/useAuth.js';
-import { orderService } from '../services/order.service.js';
-import { toast } from 'sonner';
+import CheckoutGate from '../components/checkout/CheckoutGate.jsx';
+import { usePaymentSession } from '../features/checkout/usePaymentSession.js';
 
 const BANKS = [
   { id: 'sbi', name: 'State Bank of India (SBI)', logo: '🏦' },
@@ -19,46 +16,17 @@ const BANKS = [
 ];
 
 const NetBanking = () => {
-  const { cartItems, cartTotal } = useCart();
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const shippingAddress = location.state?.shippingAddress || null;
-
+  const { isAuthenticated, isEmpty, total, processing, placeOrder } = usePaymentSession();
   const [selectedBank, setSelectedBank] = useState(null);
   const [form, setForm] = useState({
     bankId: '',
     pin: '',
   });
-  const [processing, setProcessing] = useState(false);
   const [errors, setErrors] = useState({});
 
-  if (!isAuthenticated) {
-    return (
-      <div className="main">
-        <div className="page">
-          <h1 className="pageTitle">Net Banking</h1>
-          <div className="status error">Please login to continue.</div>
-        </div>
-      </div>
-    );
+  if (!isAuthenticated || isEmpty) {
+    return <CheckoutGate title="Net Banking" isAuthenticated={isAuthenticated} isEmpty={isEmpty} />;
   }
-
-  if (cartItems.length === 0) {
-    return (
-      <div className="main">
-        <div className="page">
-          <h1 className="pageTitle">Net Banking</h1>
-          <div className="status">
-            Your cart is empty. <a href="/">Continue shopping</a>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const round2 = (n) => Math.round(n * 100) / 100;
-  const total = round2(cartTotal);
 
   const validate = () => {
     const newErrors = {};
@@ -78,30 +46,12 @@ const NetBanking = () => {
     setErrors({});
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     if (!validate()) return;
-    setProcessing(true);
-    try {
-      const address = shippingAddress || {
-        street: '',
-        city: '',
-        state: '',
-        zipCode: '',
-        country: 'India',
-      };
-      const res = await orderService.createOrder(address, 'netbanking');
-      if (res.success) {
-        toast.success(`Net Banking payment successful! Order placed.`);
-        navigate('/orders');
-      } else {
-        toast.error(res.message || 'Payment failed');
-      }
-    } catch (error) {
-      toast.error(error.message || 'Payment failed');
-    } finally {
-      setProcessing(false);
-    }
+    placeOrder('netbanking', {
+      successMessage: 'Net Banking payment successful! Order placed.',
+    });
   };
 
   return (

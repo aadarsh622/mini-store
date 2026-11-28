@@ -16,11 +16,13 @@ const environment = {
   PORT: process.env.PORT || 5000,
   HOST: process.env.HOST || '0.0.0.0',
   NODE_ENV: process.env.NODE_ENV || 'development',
-
-  // Database
+ 
+ // Database
   MONGO_URI:
-    process.env.MONGO_URI || process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/mini_store',
-
+  process.env.MONGO_URI ||
+  process.env.MONGODB_URI ||
+  process.env.MONGO_URL ||
+  'mongodb://127.0.0.1:27017/mini_store',
   // Auth / JWT
   JWT_SECRET: process.env.JWT_SECRET || 'replace_with_secure_random_secret_in_production',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
@@ -52,6 +54,17 @@ const environment = {
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || '',
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || '',
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || '',
+
+  // PhonePe gateway. Sandbox defaults are safe for local development.
+  PHONEPE: {
+    BASE_URL: process.env.PHONEPE_BASE_URL || 'https://api-preprod.phonepe.com',
+    CLIENT_ID: process.env.PHONEPE_CLIENT_ID || 'TEST',
+    CLIENT_VERSION: process.env.PHONEPE_CLIENT_VERSION || '1',
+    SALT_KEY: process.env.PHONEPE_SALT_KEY || 'TEST_SALT',
+    MERCHANT_ID: process.env.PHONEPE_MERCHANT_ID || 'TEST_MERCHANT',
+  },
+
+  isProduction: (process.env.NODE_ENV || 'development') === 'production',
 };
 
 if (
@@ -65,7 +78,7 @@ if (
 }
 
 if (
-  environment.NODE_ENV === 'production' &&
+  environment.isProduction &&
   (!process.env.JWT_SECRET ||
     process.env.JWT_SECRET.includes('replace_with_secure_random_secret_in_production'))
 ) {
@@ -74,7 +87,7 @@ if (
 }
 
 if (
-  environment.NODE_ENV === 'production' &&
+  environment.isProduction &&
   (!environment.CLOUDINARY_CLOUD_NAME ||
     !environment.CLOUDINARY_API_KEY ||
     !environment.CLOUDINARY_API_SECRET)

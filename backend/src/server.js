@@ -5,8 +5,21 @@ const app = require('./app');
 const environment = require('./config/environment');
 const { connectDatabase } = require('./config/database');
 
+const shutdown = (server, code) => {
+  if (!server) {
+    process.exit(code);
+    return;
+  }
+  server.close(() => process.exit(code));
+};
+
 const start = async () => {
-  await connectDatabase();
+  try {
+    await connectDatabase();
+  } catch (err) {
+    console.error('Failed to start server:', err.message);
+    process.exit(1);
+  }
 
   const server = app.listen(environment.PORT, environment.HOST, () => {
     console.log(
@@ -14,15 +27,29 @@ const start = async () => {
     );
   });
 
-  // Graceful shutdown & unhandled error safety nets
+  server.on('error', (err) => {
+    console.error('HTTP server error:', err.message);
+    process.exit(1);
+  });
+
   process.on('unhandledRejection', (err) => {
-    console.error('Unhandled Rejection:', err.message);
-    server.close(() => process.exit(1));
+    console.error('Unhandled Rejection:', err?.message || err);
+    shutdown(server, 1);
+  });
+
+  process.on('uncaughtException', (err) => {
+    console.error('Uncaught Exception:', err?.message || err);
+    shutdown(server, 1);
   });
 
   process.on('SIGTERM', () => {
     console.log('SIGTERM received. Shutting down gracefully...');
-    server.close(() => process.exit(0));
+    shutdown(server, 0);
+  });
+
+  process.on('SIGINT', () => {
+    console.log('SIGINT received. Shutting down gracefully...');
+    shutdown(server, 0);
   });
 };
 

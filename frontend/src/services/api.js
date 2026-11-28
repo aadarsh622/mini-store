@@ -1,13 +1,33 @@
 import { tokenService } from './token.service.js';
+import { env } from '../config/env.js';
+import { ApiError, isNetworkError } from '../utils/errors.js';
 
-// Normalize so both "https://host" and "https://host/api" work in Vercel env.
-function resolveApiBaseUrl(raw) {
-  const fallback = 'http://localhost:5000/api';
-  const value = (raw || fallback).trim().replace(/\/+$/, '');
-  return value.endsWith('/api') ? value : `${value}/api`;
+const API_URL = env.apiUrl;
+
+async function readBody(response) {
+  try {
+    return await response.json();
+  } catch {
+    return { message: response.statusText || 'Server error' };
+  }
 }
 
-const API_URL = resolveApiBaseUrl(import.meta.env.VITE_API_URL);
+function assertOk(response, data, fallback) {
+  if (!response.ok) {
+    throw new ApiError(data.message || fallback, { status: response.status });
+  }
+  return data;
+}
+
+function normalizeTransportError(error) {
+  if (isNetworkError(error)) {
+    throw new ApiError(
+      'Unable to connect to the API. Check that the backend is running and VITE_API_URL is set.',
+      { cause: error }
+    );
+  }
+  throw error;
+}
 
 class ApiClient {
   constructor() {
@@ -33,28 +53,10 @@ class ApiClient {
 
     try {
       const response = await fetch(url, config);
-      let data;
-      try {
-        data = await response.json();
-      } catch {
-        data = { message: response.statusText || 'Server error' };
-      }
-
-      if (!response.ok) {
-        const error = new Error(data.message || 'Request failed');
-        error.status = response.status;
-        throw error;
-      }
-
-      return data;
+      const data = await readBody(response);
+      return assertOk(response, data, 'Request failed');
     } catch (error) {
-      if (error instanceof TypeError && error.message === 'Failed to fetch') {
-        throw new Error(
-          'Unable to connect to the API. Check that the backend is running and VITE_API_URL is set.',
-          { cause: error }
-        );
-      }
-      throw error;
+      normalizeTransportError(error);
     }
   }
 
@@ -70,38 +72,28 @@ class ApiClient {
     return this.request(endpoint, { method: 'PUT', body });
   }
 
-  upload(endpoint, formData) {
-    const url = `${this.baseURL}${endpoint}`;
-    const token = tokenService.get();
-    const config = {
-      method: 'POST',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      credentials: 'include',
-      body: formData,
-    };
-
-    return fetch(url, config).then(async (response) => {
-      let data;
-      try {
-        data = await response.json();
-      } catch {
-        data = { message: response.statusText || 'Server error' };
-      }
-
-      if (!response.ok) {
-        const error = new Error(data.message || 'Upload failed');
-        error.status = response.status;
-        throw error;
-      }
-
-      return data;
-    });
-  }
-
   delete(endpoint) {
     return this.request(endpoint, { method: 'DELETE' });
+  }
+
+  async upload(endpoint, formData) {
+    const url = `${this.baseURL}${endpoint}`;
+    const token = tokenService.get();
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+        body: formData,
+      });
+      const data = await readBody(response);
+      return assertOk(response, data, 'Upload failed');
+    } catch (error) {
+      normalizeTransportError(error);
+    }
   }
 }
 

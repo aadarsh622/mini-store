@@ -1,47 +1,20 @@
 import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useCart } from '../hooks/useCart.js';
-import { useAuth } from '../hooks/useAuth.js';
-import { orderService } from '../services/order.service.js';
-import { toast } from 'sonner';
+import CheckoutGate from '../components/checkout/CheckoutGate.jsx';
+import { usePaymentSession } from '../features/checkout/usePaymentSession.js';
 
 const CardPayment = () => {
-  const { cartItems, cartTotal, clearCart } = useCart();
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const shippingAddress = location.state?.shippingAddress || null;
-
+  const { isAuthenticated, isEmpty, total, processing, placeOrder } = usePaymentSession();
   const [card, setCard] = useState({
     number: '',
     expiry: '',
     cvv: '',
     name: '',
   });
-  const [processing, setProcessing] = useState(false);
   const [errors, setErrors] = useState({});
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || isEmpty) {
     return (
-      <div className="main">
-        <div className="page">
-          <h1 className="pageTitle">Card Payment</h1>
-          <div className="status error">Please login to continue.</div>
-        </div>
-      </div>
-    );
-  }
-
-  if (cartItems.length === 0) {
-    return (
-      <div className="main">
-        <div className="page">
-          <h1 className="pageTitle">Card Payment</h1>
-          <div className="status">
-            Your cart is empty. <a href="/">Continue shopping</a>
-          </div>
-        </div>
-      </div>
+      <CheckoutGate title="Card Payment" isAuthenticated={isAuthenticated} isEmpty={isEmpty} />
     );
   }
 
@@ -77,35 +50,14 @@ const CardPayment = () => {
     return digits;
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     if (!validate()) return;
-    setProcessing(true);
-    try {
-      const address = shippingAddress || {
-        street: '',
-        city: '',
-        state: '',
-        zipCode: '',
-        country: 'India',
-      };
-      const res = await orderService.createOrder(address, 'card');
-      if (res.success) {
-        toast.success('Payment successful! Order placed.');
-        await clearCart();
-        navigate('/orders');
-      } else {
-        toast.error(res.message || 'Payment failed');
-      }
-    } catch (error) {
-      toast.error(error.message || 'Payment failed');
-    } finally {
-      setProcessing(false);
-    }
+    placeOrder('card', {
+      successMessage: 'Payment successful! Order placed.',
+      clearCartAfter: true,
+    });
   };
-
-  const round2 = (n) => Math.round(n * 100) / 100;
-  const total = round2(cartTotal);
 
   return (
     <div className="main">

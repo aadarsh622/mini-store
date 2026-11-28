@@ -1,7 +1,7 @@
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ThemeContext } from '../theme/ThemeContext.jsx';
+import { useTheme } from '../hooks/useTheme.js';
 import Cart from './Cart.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import Logo from './Navbar/Logo.jsx';
@@ -16,13 +16,10 @@ import CartButton from './Navbar/CartButton.jsx';
 import SecondaryNavbar from './Navbar/SecondaryNavbar.jsx';
 import MobileMenu from './Navbar/MobileMenu.jsx';
 
-const Header = () => {
+const Navbar = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
-
-  const themeCtx = useContext(ThemeContext);
-  const theme = themeCtx?.theme ?? 'light';
-  const toggleTheme = themeCtx?.toggleTheme ?? (() => {});
+  const { theme, toggleTheme } = useTheme();
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -100,4 +97,4 @@ const Header = () => {
   );
 };
 
-export default Header;
+export default Navbar;

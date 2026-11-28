@@ -1,19 +1,25 @@
 const express = require('express');
 const categories = require('../data/storeCategories');
+const AppError = require('../utils/AppError');
+const response = require('../utils/response');
+const { asyncHandler } = require('../utils/asyncHandler');
 
 const router = express.Router();
 
-// Public navigation catalog. Product categories remain managed through /api/products/categories.
-router.get('/categories', (req, res) => res.status(200).json({ success: true, data: categories }));
+router.get(
+  '/categories',
+  asyncHandler(async (req, res) => {
+    return response.success(res, { data: categories });
+  })
+);
 
-router.get('/categories/:slug', (req, res) => {
-  const category = categories.find(({ slug }) => slug === req.params.slug.toLowerCase());
-
-  if (!category) {
-    return res.status(404).json({ success: false, message: 'Category not found' });
-  }
-
-  return res.status(200).json({ success: true, data: category });
-});
+router.get(
+  '/categories/:slug',
+  asyncHandler(async (req, res) => {
+    const category = categories.find(({ slug }) => slug === req.params.slug.toLowerCase());
+    if (!category) throw new AppError('Category not found', 404);
+    return response.success(res, { data: category });
+  })
+);
 
 module.exports = router;

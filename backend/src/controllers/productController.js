@@ -4,9 +4,8 @@
 // since categories only exist to support the product catalog.
 const productService = require('../services/productService');
 const imageStorageService = require('../services/imageStorageService');
-const categoryRepository = require('../repositories/categoryRepository');
-const AppError = require('../utils/AppError');
 const response = require('../utils/response');
+const { wrapHandlers } = require('../utils/asyncHandler');
 
 const createProduct = async (req, res, next) => {
   try {
@@ -84,52 +83,27 @@ const uploadProductImage = async (req, res, next) => {
 
 // --- Category management (admin) ---
 
-const createCategory = async (req, res, next) => {
-  try {
-    const { name, description, image } = req.body;
-    if (!name)
-      return response.error(res, { message: 'Category name is required', statusCode: 400 });
-
-    const existing = await categoryRepository.findByName(name);
-    if (existing) throw new AppError('Category already exists', 409);
-
-    const category = await categoryRepository.create({ name, description, image });
-    return response.created(res, { message: 'Category created', data: category });
-  } catch (err) {
-    next(err);
-  }
+const createCategory = async (req, res) => {
+  const category = await productService.createCategory(req.body);
+  return response.created(res, { message: 'Category created', data: category });
 };
 
-const listCategories = async (req, res, next) => {
-  try {
-    const categories = await categoryRepository.findAll({ isActive: true });
-    return response.success(res, { data: categories });
-  } catch (err) {
-    next(err);
-  }
+const listCategories = async (req, res) => {
+  const categories = await productService.listCategories();
+  return response.success(res, { data: categories });
 };
 
-const updateCategory = async (req, res, next) => {
-  try {
-    const category = await categoryRepository.updateById(req.params.id, req.body);
-    if (!category) throw new AppError('Category not found', 404);
-    return response.success(res, { message: 'Category updated', data: category });
-  } catch (err) {
-    next(err);
-  }
+const updateCategory = async (req, res) => {
+  const category = await productService.updateCategory(req.params.id, req.body);
+  return response.success(res, { message: 'Category updated', data: category });
 };
 
-const deleteCategory = async (req, res, next) => {
-  try {
-    const category = await categoryRepository.deleteById(req.params.id);
-    if (!category) throw new AppError('Category not found', 404);
-    return response.success(res, { message: 'Category deleted' });
-  } catch (err) {
-    next(err);
-  }
+const deleteCategory = async (req, res) => {
+  await productService.deleteCategory(req.params.id);
+  return response.success(res, { message: 'Category deleted' });
 };
 
-module.exports = {
+module.exports = wrapHandlers({
   createProduct,
   listProducts,
   getProductById,
@@ -141,4 +115,4 @@ module.exports = {
   listCategories,
   updateCategory,
   deleteCategory,
-};
+});

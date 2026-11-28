@@ -17,18 +17,7 @@ if (!fs.existsSync(environment.UPLOAD_PATH)) {
   fs.mkdirSync(environment.UPLOAD_PATH, { recursive: true });
 }
 
-const authRoutes = require('./routes/authRoutes');
-const userRoutes = require('./routes/userRoutes');
-const productRoutes = require('./routes/productRoutes');
-const cartRoutes = require('./routes/cartRoutes');
-const orderRoutes = require('./routes/orderRoutes');
-const paymentRoutes = require('./routes/paymentRoutes');
-const wishlistRoutes = require('./routes/wishlistRoutes');
-const settingsRoutes = require('./routes/settingsRoutes');
-const supportRoutes = require('./routes/supportRoutes');
-const reviewRoutes = require('./routes/reviewRoutes');
-const catalogRoutes = require('./routes/catalogRoutes');
-const adminRoutes = require('./routes/adminRoutes');
+const apiRoutes = require('./routes');
 
 const app = express();
 
@@ -66,23 +55,7 @@ app.get('/', (req, res) => {
   res.status(200).json({ success: true, message: 'Mini Store API is running' });
 });
 
-app.get('/api/health', (req, res) => {
-  res.status(200).json({ success: true, message: 'API is running' });
-});
-
-// --- API routes ---
-app.use('/api/auth', authRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/products', productRoutes);
-app.use('/api/cart', cartRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/payments', paymentRoutes);
-app.use('/api/wishlist', wishlistRoutes);
-app.use('/api/settings', settingsRoutes);
-app.use('/api/support', supportRoutes);
-app.use('/api/reviews', reviewRoutes);
-app.use('/api/catalog', catalogRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api', apiRoutes);
 
 // --- 404 + global error handler (must be last) ---
 app.use(notFound);

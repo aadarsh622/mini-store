@@ -2,7 +2,9 @@
 // Controller — like a Java @RestController. Thin layer: parse request, call
 // service, format response. No business logic lives here.
 const authService = require('../services/authService');
+const environment = require('../config/environment');
 const response = require('../utils/response');
+const { wrapHandlers } = require('../utils/asyncHandler');
 
 const register = async (req, res, next) => {
   try {
@@ -67,7 +69,7 @@ const forgotPassword = async (req, res, next) => {
     // Expose the link only during local development, where no email provider
     // is configured. Production always returns the same generic response.
     const data =
-      process.env.NODE_ENV === 'production' || !reset
+      environment.isProduction || !reset
         ? null
         : { resetToken: reset.token, resetUrl: reset.resetUrl };
     return response.success(res, {
@@ -102,7 +104,7 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
-module.exports = {
+module.exports = wrapHandlers({
   register,
   login,
   changePassword,
@@ -110,4 +112,4 @@ module.exports = {
   forgotPassword,
   validateResetToken,
   resetPassword,
-};
+});

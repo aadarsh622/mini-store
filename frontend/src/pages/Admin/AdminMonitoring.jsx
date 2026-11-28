@@ -1,28 +1,44 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { adminService } from '../../services/admin.service.js';
+import { getErrorMessage } from '../../utils/errors.js';
 
 const formatUptime = (seconds) =>
   `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
 
 function AdminMonitoring() {
   const [data, setData] = useState(null);
+  const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ notify = false } = {}) => {
     try {
       const result = await adminService.getMonitoring();
       setData(result.data);
-    } catch {
-      toast.error('Unable to load monitoring data');
+      setError('');
+    } catch (err) {
+      const message = getErrorMessage(err, 'Unable to load monitoring data');
+      setError(message);
+      if (notify) toast.error(message);
     }
   }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
-    const timer = setInterval(load, 15000);
+    const timer = setInterval(() => load(), 15000);
     return () => clearInterval(timer);
   }, [load]);
+
+  if (!data && error) {
+    return (
+      <section className="adminContentPage">
+        <div className="status error">{error}</div>
+        <button type="button" className="adminRefreshButton" onClick={() => load({ notify: true })}>
+          Retry
+        </button>
+      </section>
+    );
+  }
 
   if (!data) return <div className="adminDashboardLoading">Loading monitoring data…</div>;
 
@@ -58,7 +74,7 @@ function AdminMonitoring() {
       <article className="adminPanel">
         <div className="adminPanelTitle">
           <h2>Recent activity</h2>
-          <button type="button" className="adminRefreshButton" onClick={load}>
+          <button type="button" className="adminRefreshButton" onClick={() => load({ notify: true })}>
             Refresh
           </button>
         </div>

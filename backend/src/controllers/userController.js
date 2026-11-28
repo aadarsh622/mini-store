@@ -2,6 +2,7 @@
 // Controller — profile self-service + admin user management endpoints
 const userService = require('../services/userService');
 const response = require('../utils/response');
+const { wrapHandlers } = require('../utils/asyncHandler');
 
 const getMe = async (req, res, next) => {
   try {
@@ -69,7 +70,7 @@ const deleteUser = async (req, res, next) => {
   }
 };
 
-module.exports = {
+module.exports = wrapHandlers({
   getMe,
   updateMe,
   listUsers,
@@ -77,4 +78,4 @@ module.exports = {
   updateUserRole,
   setUserActiveStatus,
   deleteUser,
-};
+});

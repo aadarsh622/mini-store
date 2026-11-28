@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useCart } from '../hooks/useCart.js';
-import { useAuth } from '../hooks/useAuth.js';
-import { orderService } from '../services/order.service.js';
-import { toast } from 'sonner';
+import CheckoutGate from '../components/checkout/CheckoutGate.jsx';
+import { usePaymentSession } from '../features/checkout/usePaymentSession.js';
 
 const UPI_APPS = [
   { id: 'phonepe', name: 'PhonePe', logo: '📱', color: '#5F0BAC', upiId: 'ministore@upi' },
@@ -16,69 +13,22 @@ const UPI_QR =
   'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=upi%3A%2F%2Fpay%3Fpa%3Dministore%40upi%26pn%3DMini%20Store%26tr%3DORDER123%26cu%3DINR%26mn%3D1499';
 
 const UpiPayment = () => {
-  const { cartItems, cartTotal } = useCart();
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const shippingAddress = location.state?.shippingAddress || null;
-
+  const { isAuthenticated, isEmpty, total, processing, placeOrder } = usePaymentSession();
   const [selectedApp, setSelectedApp] = useState(null);
-  const [processing, setProcessing] = useState(false);
 
-  if (!isAuthenticated) {
-    return (
-      <div className="main">
-        <div className="page">
-          <h1 className="pageTitle">UPI Payment</h1>
-          <div className="status error">Please login to continue.</div>
-        </div>
-      </div>
-    );
+  if (!isAuthenticated || isEmpty) {
+    return <CheckoutGate title="UPI Payment" isAuthenticated={isAuthenticated} isEmpty={isEmpty} />;
   }
-
-  if (cartItems.length === 0) {
-    return (
-      <div className="main">
-        <div className="page">
-          <h1 className="pageTitle">UPI Payment</h1>
-          <div className="status">
-            Your cart is empty. <a href="/">Continue shopping</a>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const round2 = (n) => Math.round(n * 100) / 100;
-  const total = round2(cartTotal);
 
   const handleAppSelect = (app) => {
     setSelectedApp(app);
   };
 
-  const handlePayment = async () => {
+  const handlePayment = () => {
     if (!selectedApp) return;
-    setProcessing(true);
-    try {
-      const address = shippingAddress || {
-        street: '',
-        city: '',
-        state: '',
-        zipCode: '',
-        country: 'India',
-      };
-      const res = await orderService.createOrder(address, 'upi');
-      if (res.success) {
-        toast.success(`Payment initiated via ${selectedApp.name}! Order placed.`);
-        navigate('/orders');
-      } else {
-        toast.error(res.message || 'Payment failed');
-      }
-    } catch (error) {
-      toast.error(error.message || 'Payment failed');
-    } finally {
-      setProcessing(false);
-    }
+    placeOrder('upi', {
+      successMessage: `Payment initiated via ${selectedApp.name}! Order placed.`,
+    });
   };
 
   return (

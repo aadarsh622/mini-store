@@ -1,5 +1,5 @@
 import { BrowserRouter } from 'react-router-dom';
-import { ThemeProvider } from '../theme/ThemeContext.jsx';
+import { ThemeProvider } from '../context/ThemeContext.jsx';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { CartProvider } from '../context/CartContext.jsx';

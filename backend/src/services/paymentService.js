@@ -7,16 +7,7 @@ const environment = require('../config/environment');
 const crypto = require('crypto');
 const axios = require('axios');
 
-/**
- * PhonePe API v1 constants (sandbox). In production, swap base URL + credentials.
- */
-const PHONEPE = {
-  BASE_URL: process.env.PHONEPE_BASE_URL || 'https://api-preprod.phonepe.com',
-  CLIENT_ID: process.env.PHONEPE_CLIENT_ID || 'TEST',
-  CLIENT_VERSION: process.env.PHONEPE_CLIENT_VERSION || '1',
-  SALT_KEY: process.env.PHONEPE_SALT_KEY || 'TEST_SALT',
-  MERCHANT_ID: process.env.PHONEPE_MERCHANT_ID || 'TEST_MERCHANT',
-};
+const PHONEPE = environment.PHONEPE;
 
 const X_VERIFY_URL = `${PHONEPE.BASE_URL}/v1/checkout/status`;
 

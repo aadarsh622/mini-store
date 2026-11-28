@@ -1,11 +1,11 @@
 import { Outlet } from 'react-router-dom';
-import Header from '../components/Navbar.jsx';
+import Navbar from '../components/Navbar.jsx';
 import Footer from '../components/Footer.jsx';
 
 function MainLayout() {
   return (
     <div className="appRoot">
-      <Header />
+      <Navbar />
       <main className="mainContent">
         <Outlet />
       </main>

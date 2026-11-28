@@ -2,6 +2,7 @@
 // Controller — shopping cart endpoints (always scoped to req.user, the logged-in user)
 const cartService = require('../services/cartService');
 const response = require('../utils/response');
+const { wrapHandlers } = require('../utils/asyncHandler');
 
 const getCart = async (req, res, next) => {
   try {
@@ -53,4 +54,4 @@ const clearCart = async (req, res, next) => {
   }
 };
 
-module.exports = { getCart, addItem, updateItem, removeItem, clearCart };
+module.exports = wrapHandlers({ getCart, addItem, updateItem, removeItem, clearCart });

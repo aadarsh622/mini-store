@@ -2,6 +2,7 @@
 // Controller — checkout + order history + admin order management
 const orderService = require('../services/orderService');
 const response = require('../utils/response');
+const { wrapHandlers } = require('../utils/asyncHandler');
 
 const placeOrder = async (req, res, next) => {
   try {
@@ -75,11 +76,11 @@ const cancelOrder = async (req, res, next) => {
   }
 };
 
-module.exports = {
+module.exports = wrapHandlers({
   placeOrder,
   getMyOrders,
   getOrderById,
   listAllOrders,
   updateOrderStatus,
   cancelOrder,
-};
+});

@@ -77,6 +77,29 @@ const getProductsByCategory = async (categoryId) => {
   return productRepository.findByCategory(categoryId);
 };
 
+const createCategory = async ({ name, description, image }) => {
+  if (!name || !String(name).trim()) throw new AppError('Category name is required', 400);
+
+  const existing = await categoryRepository.findByName(name);
+  if (existing) throw new AppError('Category already exists', 409);
+
+  return categoryRepository.create({ name, description, image });
+};
+
+const listCategories = () => categoryRepository.findAll({ isActive: true });
+
+const updateCategory = async (categoryId, updates) => {
+  const category = await categoryRepository.updateById(categoryId, updates);
+  if (!category) throw new AppError('Category not found', 404);
+  return category;
+};
+
+const deleteCategory = async (categoryId) => {
+  const category = await categoryRepository.deleteById(categoryId);
+  if (!category) throw new AppError('Category not found', 404);
+  return category;
+};
+
 module.exports = {
   createProduct,
   listProducts,
@@ -84,4 +107,8 @@ module.exports = {
   updateProduct,
   deleteProduct,
   getProductsByCategory,
+  createCategory,
+  listCategories,
+  updateCategory,
+  deleteCategory,
 };
