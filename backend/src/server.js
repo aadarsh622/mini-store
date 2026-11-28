@@ -1,56 +1,62 @@
-// server.js
-// Entry point — connects to the database, then starts the HTTP server.
-// Run with: node src/server.js  (or `npm run dev` for nodemon)
-const app = require('./app');
+
+// src/server.js
+
+require('dotenv').config();
+
 const environment = require('./config/environment');
+const app = require('./app');
 const { connectDatabase } = require('./config/database');
 
-const shutdown = (server, code) => {
-  if (!server) {
-    process.exit(code);
-    return;
-  }
-  server.close(() => process.exit(code));
-};
-
-const start = async () => {
+const startServer = async () => {
   try {
+    // Connect to MongoDB first
     await connectDatabase();
-  } catch (err) {
-    console.error('Failed to start server:', err.message);
+
+    console.log('MongoDB connected successfully.');
+
+    // Render provides PORT automatically
+    const PORT = process.env.PORT || environment.PORT;
+
+    // Always bind to all network interfaces on Render
+    const HOST = '0.0.0.0';
+
+    const server = app.listen(PORT, HOST, () => {
+      console.log('=================================');
+      console.log('MINI STORE BACKEND STARTED');
+      console.log(`Environment: ${environment.NODE_ENV}`);
+      console.log(`Host: ${HOST}`);
+      console.log(`Port: ${PORT}`);
+      console.log('=================================');
+    });
+
+    // Handle HTTP server errors
+    server.on('error', (error) => {
+      console.error('HTTP server error:', error);
+      process.exit(1);
+    });
+
+    // Graceful shutdown
+    const shutdown = (signal) => {
+      console.log(`${signal} received. Closing server...`);
+
+      server.close(() => {
+        console.log('HTTP server closed.');
+        process.exit(0);
+      });
+
+      setTimeout(() => {
+        console.error('Forced shutdown.');
+        process.exit(1);
+      }, 10000).unref();
+    };
+
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
+
+  } catch (error) {
+    console.error('Mini Store startup failed:', error);
     process.exit(1);
   }
-
-  const server = app.listen(environment.PORT, environment.HOST, () => {
-    console.log(
-      `Server running in ${environment.NODE_ENV} mode on ${environment.HOST}:${environment.PORT}`
-    );
-  });
-
-  server.on('error', (err) => {
-    console.error('HTTP server error:', err.message);
-    process.exit(1);
-  });
-
-  process.on('unhandledRejection', (err) => {
-    console.error('Unhandled Rejection:', err?.message || err);
-    shutdown(server, 1);
-  });
-
-  process.on('uncaughtException', (err) => {
-    console.error('Uncaught Exception:', err?.message || err);
-    shutdown(server, 1);
-  });
-
-  process.on('SIGTERM', () => {
-    console.log('SIGTERM received. Shutting down gracefully...');
-    shutdown(server, 0);
-  });
-
-  process.on('SIGINT', () => {
-    console.log('SIGINT received. Shutting down gracefully...');
-    shutdown(server, 0);
-  });
 };
 
-start();
+startServer();
