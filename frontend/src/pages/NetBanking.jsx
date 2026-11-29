@@ -16,7 +16,7 @@ const BANKS = [
 ];
 
 const NetBanking = () => {
-  const { isAuthenticated, isEmpty, total, processing, placeOrder } = usePaymentSession();
+  const { cartItems, isAuthenticated, isEmpty, total, processing, placeOrder } = usePaymentSession();
   const [selectedBank, setSelectedBank] = useState(null);
   const [form, setForm] = useState({
     bankId: '',

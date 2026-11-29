@@ -3,11 +3,13 @@ const express = require('express');
 const paymentController = require('../controllers/paymentController');
 const { protect } = require('../middleware/authMiddleware');
 const { adminOnly } = require('../middleware/adminMiddleware');
+const { verifyPhonePeCallback } = require('../middleware/callbackSignatureMiddleware');
 
 const router = express.Router();
 
-// PhonePe server-to-server callback (no JWT — gateway cannot authenticate)
-router.post('/callback', paymentController.callback);
+// PhonePe server-to-server callback — no JWT (gateway cannot authenticate),
+// but we MUST verify the X-VERIFY checksum to prevent callback forgery.
+router.post('/callback', verifyPhonePeCallback, paymentController.callback);
 
 // User: initiate a PhonePe checkout for an existing order
 router.post('/initiate', protect, paymentController.initiate);

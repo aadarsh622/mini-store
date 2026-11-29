@@ -9,10 +9,14 @@ const getProfile = async (userId) => {
   return user;
 };
 
-const updateProfile = async (userId, updates) => {
+const updateProfile = async (userId, updates = {}) => {
   // Prevent privilege escalation / unwanted field updates via profile endpoint
-  const { name, phone, address } = updates;
-  const user = await userRepository.updateById(userId, { name, phone, address });
+  const allowedUpdates = {};
+  if (updates.name !== undefined) allowedUpdates.name = updates.name;
+  if (updates.phone !== undefined) allowedUpdates.phone = updates.phone;
+  if (updates.address !== undefined) allowedUpdates.address = updates.address;
+
+  const user = await userRepository.updateById(userId, allowedUpdates);
   if (!user) throw new AppError('User not found', 404);
   return user;
 };
@@ -37,22 +41,35 @@ const getUserById = async (userId) => {
   return user;
 };
 
-const updateUserRole = async (userId, role) => {
+const updateUserRole = async (userId, role, requesterId) => {
   if (!['user', 'admin'].includes(role)) {
     throw new AppError('Invalid role', 400);
+  }
+  // Prevent self-escalation: an admin cannot modify their own role
+  if (userId === requesterId) {
+    throw new AppError('Admins cannot change their own role', 403);
   }
   const user = await userRepository.updateById(userId, { role });
   if (!user) throw new AppError('User not found', 404);
   return user;
 };
 
-const setUserActiveStatus = async (userId, isActive) => {
+const setUserActiveStatus = async (userId, isActive, requesterId) => {
+  if (typeof isActive !== 'boolean') {
+    throw new AppError('isActive must be a boolean', 400);
+  }
+  if (userId === requesterId && isActive === false) {
+    throw new AppError('Admins cannot deactivate their own account', 403);
+  }
   const user = await userRepository.updateById(userId, { isActive });
   if (!user) throw new AppError('User not found', 404);
   return user;
 };
 
-const deleteUser = async (userId) => {
+const deleteUser = async (userId, requesterId) => {
+  if (userId === requesterId) {
+    throw new AppError('Admins cannot delete their own account', 403);
+  }
   const user = await userRepository.deleteById(userId);
   if (!user) throw new AppError('User not found', 404);
   return user;

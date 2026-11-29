@@ -13,7 +13,7 @@ const UPI_QR =
   'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=upi%3A%2F%2Fpay%3Fpa%3Dministore%40upi%26pn%3DMini%20Store%26tr%3DORDER123%26cu%3DINR%26mn%3D1499';
 
 const UpiPayment = () => {
-  const { isAuthenticated, isEmpty, total, processing, placeOrder } = usePaymentSession();
+  const { cartItems, isAuthenticated, isEmpty, total, processing, placeOrder } = usePaymentSession();
   const [selectedApp, setSelectedApp] = useState(null);
 
   if (!isAuthenticated || isEmpty) {

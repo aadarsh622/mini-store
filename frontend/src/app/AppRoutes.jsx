@@ -119,6 +119,7 @@ function AppRoutes() {
           }
         />
         <Route path="/offers" element={<PlaceholderPage title="Offers" />} />
+        <Route path="*" element={<NotFoundPage />} />
         </Route>
 
         <Route path="/login" element={<Login />} />
@@ -152,6 +153,17 @@ function PlaceholderPage({ title }) {
       <div className="page">
         <h1 className="pageTitle">{title}</h1>
         <div className="status">This page is coming soon.</div>
+      </div>
+    </div>
+  );
+}
+
+function NotFoundPage() {
+  return (
+    <div className="main">
+      <div className="page">
+        <h1 className="pageTitle">Page Not Found</h1>
+        <div className="status">The page you requested does not exist.</div>
       </div>
     </div>
   );

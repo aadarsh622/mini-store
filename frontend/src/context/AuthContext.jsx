@@ -23,7 +23,7 @@ export function AuthProvider({ children }) {
         throw new Error(response.message || 'Unable to verify your session');
       }
     } catch (error) {
-      if (error.status === 401) {
+      if (error.status === 401 || error.status === 403) {
         tokenService.clear();
       } else {
         toast.error(error.message || 'Unable to verify your session');

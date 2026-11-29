@@ -93,10 +93,21 @@ const initiatePayment = async (order, { method, upiId, cardLast4, cardNetwork, b
 
 /**
  * Verify a payment callback from PhonePe.
+ * @param {string} merchantOrderRef
+ * @param {object|null} requester - { id, role } from req.user, or null for server-to-server callbacks
  */
-const verifyPayment = async (merchantOrderRef) => {
+const verifyPayment = async (merchantOrderRef, requester = null) => {
   const payment = await paymentRepository.findByMerchantRef(merchantOrderRef);
   if (!payment) throw new AppError('Payment not found', 404);
+
+  // Ownership check: authenticated callers must own the payment or be admin.
+  // Null requester is allowed only for internal server-to-server callback flow.
+  if (requester) {
+    const paymentOwner = payment.user?._id?.toString() ?? payment.user?.toString();
+    if (paymentOwner !== requester.id && requester.role !== 'admin') {
+      throw new AppError('Not authorized to verify this payment', 403);
+    }
+  }
 
   const base64Payload = Buffer.from(
     JSON.stringify({

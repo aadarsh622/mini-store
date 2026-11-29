@@ -34,11 +34,12 @@ const initiate = async (req, res, next) => {
 /**
  * POST /api/payments/verify/:merchantOrderRef
  * Verifies payment status with PhonePe and updates order + payment records.
+ * Ownership enforced: requester must own the payment or be admin.
  */
 const verify = async (req, res, next) => {
   try {
     const { merchantOrderRef } = req.params;
-    const result = await paymentService.verifyPayment(merchantOrderRef);
+    const result = await paymentService.verifyPayment(merchantOrderRef, req.user);
     return response.success(res, { message: 'Payment verified', data: result });
   } catch (err) {
     next(err);

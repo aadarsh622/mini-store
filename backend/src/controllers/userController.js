@@ -45,7 +45,7 @@ const getUserById = async (req, res, next) => {
 
 const updateUserRole = async (req, res, next) => {
   try {
-    const user = await userService.updateUserRole(req.params.id, req.body.role);
+    const user = await userService.updateUserRole(req.params.id, req.body.role, req.user.id);
     return response.success(res, { message: 'User role updated', data: user });
   } catch (err) {
     next(err);
@@ -54,7 +54,11 @@ const updateUserRole = async (req, res, next) => {
 
 const setUserActiveStatus = async (req, res, next) => {
   try {
-    const user = await userService.setUserActiveStatus(req.params.id, req.body.isActive);
+    const user = await userService.setUserActiveStatus(
+      req.params.id,
+      req.body.isActive,
+      req.user.id
+    );
     return response.success(res, { message: 'User status updated', data: user });
   } catch (err) {
     next(err);
@@ -63,7 +67,7 @@ const setUserActiveStatus = async (req, res, next) => {
 
 const deleteUser = async (req, res, next) => {
   try {
-    await userService.deleteUser(req.params.id);
+    await userService.deleteUser(req.params.id, req.user.id);
     return response.success(res, { message: 'User deleted' });
   } catch (err) {
     next(err);

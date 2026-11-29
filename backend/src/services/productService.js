@@ -4,11 +4,31 @@ const productRepository = require('../repositories/productRepository');
 const categoryRepository = require('../repositories/categoryRepository');
 const AppError = require('../utils/AppError');
 
-const createProduct = async (productData) => {
-  const category = await categoryRepository.findById(productData.category);
+const pickFields = (source = {}, allowedKeys = []) =>
+  Object.fromEntries(
+    allowedKeys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]])
+  );
+
+const PRODUCT_MUTABLE_FIELDS = [
+  'title',
+  'description',
+  'price',
+  'category',
+  'image',
+  'images',
+  'stock',
+  'isActive',
+  'rating',
+];
+
+const CATEGORY_MUTABLE_FIELDS = ['name', 'description', 'image', 'isActive'];
+
+const createProduct = async (productData = {}) => {
+  const sanitized = pickFields(productData, PRODUCT_MUTABLE_FIELDS);
+  const category = await categoryRepository.findById(sanitized.category);
   if (!category) throw new AppError('Category not found', 404);
 
-  return productRepository.create(productData);
+  return productRepository.create(sanitized);
 };
 
 const listProducts = async ({
@@ -56,13 +76,14 @@ const getProductById = async (productId) => {
   return product;
 };
 
-const updateProduct = async (productId, updates) => {
-  if (updates.category) {
-    const category = await categoryRepository.findById(updates.category);
+const updateProduct = async (productId, updates = {}) => {
+  const sanitized = pickFields(updates, PRODUCT_MUTABLE_FIELDS);
+  if (sanitized.category) {
+    const category = await categoryRepository.findById(sanitized.category);
     if (!category) throw new AppError('Category not found', 404);
   }
 
-  const product = await productRepository.updateById(productId, updates);
+  const product = await productRepository.updateById(productId, sanitized);
   if (!product) throw new AppError('Product not found', 404);
   return product;
 };
@@ -88,8 +109,9 @@ const createCategory = async ({ name, description, image }) => {
 
 const listCategories = () => categoryRepository.findAll({ isActive: true });
 
-const updateCategory = async (categoryId, updates) => {
-  const category = await categoryRepository.updateById(categoryId, updates);
+const updateCategory = async (categoryId, updates = {}) => {
+  const sanitized = pickFields(updates, CATEGORY_MUTABLE_FIELDS);
+  const category = await categoryRepository.updateById(categoryId, sanitized);
   if (!category) throw new AppError('Category not found', 404);
   return category;
 };

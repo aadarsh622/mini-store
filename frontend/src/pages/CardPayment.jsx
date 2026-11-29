@@ -3,7 +3,7 @@ import CheckoutGate from '../components/checkout/CheckoutGate.jsx';
 import { usePaymentSession } from '../features/checkout/usePaymentSession.js';
 
 const CardPayment = () => {
-  const { isAuthenticated, isEmpty, total, processing, placeOrder } = usePaymentSession();
+  const { cartItems, isAuthenticated, isEmpty, total, processing, placeOrder } = usePaymentSession();
   const [card, setCard] = useState({
     number: '',
     expiry: '',
